@@ -1,84 +1,85 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+
+const STEP = 170; // ms between lights
+const HOLD = 260; // all five on, before lights out
+const OUT = 420; // "lights out" beat before the overlay fades
 
 /**
- * Opening start sequence: five red lights come on one by one, then go out
- * together and the page appears. Shown once per browser session; hidden by CSS
- * when JS is off, when it has already played, or with reduced motion.
+ * Opening start sequence, short and non-blocking: five red lights come on,
+ * go out together, and the overlay fades — about 1.5 s in total.
+ *
+ * - Never locks scrolling and never waits for the 3D scene; the hero renders
+ *   underneath and its entrance animation plays as the overlay lifts.
+ * - Any scroll, key, click or touch skips it at once.
+ * - Shown once per browser session, only when the visit starts on the home
+ *   page; hidden by CSS without JS and with reduced motion. A failsafe in the
+ *   <head> script lifts it after 3 s even if the page is slow to hydrate.
  */
 export function IntroLoader() {
   const [lit, setLit] = useState(0); // 0..5
   const [out, setOut] = useState(false);
   const [done, setDone] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el || getComputedStyle(el).display === "none") return;
+    const root = document.documentElement;
+    // Not playing (already seen, reduced motion, arrived from another page, or
+    // the 3 s failsafe in the <head> script already lifted it): just mark it seen.
+    if (!root.classList.contains("intro-playing") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      try {
+        sessionStorage.setItem("intro-seen", "1");
+      } catch {}
+      root.classList.remove("intro-playing");
+      setDone(true);
+      return;
+    }
+    try {
+      sessionStorage.setItem("intro-seen", "1");
+    } catch {}
 
-    document.documentElement.style.overflow = "hidden";
-    let ready = document.documentElement.dataset.sceneReady === "1";
-    const onReady = () => (ready = true);
-    window.addEventListener("fieldscene:ready", onReady);
-
-    const start = performance.now();
-    const STEP = 420;
-    const MAX = 5200;
-    let raf = 0;
-    let finished = false;
+    const timers: number[] = [];
     const finish = () => {
-      if (finished) return;
-      finished = true;
-      setOut(true);
-      setTimeout(() => {
-        setDone(true);
-        document.documentElement.style.overflow = "";
-        try {
-          sessionStorage.setItem("intro-seen", "1");
-        } catch {}
-      }, 520);
+      timers.forEach(clearTimeout);
+      setDone(true);
+      root.classList.remove("intro-playing");
+      root.classList.add("intro-seen");
     };
-    const tick = (now: number) => {
-      const t = now - start;
-      const n = Math.min(5, Math.floor(t / STEP));
-      setLit(n);
-      // hold all five, then lights out once the circuit has rendered
-      if ((n === 5 && ready && t > 5 * STEP + 500) || t > MAX) return finish();
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+    for (let i = 1; i <= 5; i++) timers.push(window.setTimeout(() => setLit(i), i * STEP));
+    timers.push(window.setTimeout(() => setOut(true), 5 * STEP + HOLD));
+    timers.push(window.setTimeout(finish, 5 * STEP + HOLD + OUT));
+
+    const skip = () => finish();
+    const opts = { once: true, passive: true } as const;
+    window.addEventListener("wheel", skip, opts);
+    window.addEventListener("touchstart", skip, opts);
+    window.addEventListener("keydown", skip, { once: true });
+    window.addEventListener("pointerdown", skip, opts);
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("fieldscene:ready", onReady);
-      document.documentElement.style.overflow = "";
+      timers.forEach(clearTimeout);
+      window.removeEventListener("wheel", skip);
+      window.removeEventListener("touchstart", skip);
+      window.removeEventListener("keydown", skip);
+      window.removeEventListener("pointerdown", skip);
     };
   }, []);
 
   return (
     <div
-      ref={ref}
       aria-hidden="true"
-      className={`intro-loader fixed inset-0 z-[90] flex-col items-center justify-center bg-canvas p-5 md:p-10 ${done ? "is-done" : ""}`}
+      className={`intro-loader pointer-events-none fixed inset-0 z-[90] flex-col items-center justify-center bg-canvas/90 backdrop-blur-sm ${done ? "is-done" : ""}`}
     >
-      <div className="absolute inset-x-5 top-5 flex justify-between md:inset-x-10 md:top-10">
-        <span className="hud-label">Night session</span>
-        <span className="hud-label hidden sm:inline">Karawang · ID</span>
-      </div>
-
       {/* start gantry */}
-      <div className="flex gap-2.5 rounded-xl border border-white/10 bg-[#0b0c0f] p-3 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.9)] sm:gap-4 sm:p-4">
+      <div className="flex gap-2.5 rounded-xl border border-line bg-surface p-3 shadow-[var(--shadow-lift)] sm:gap-3.5 sm:p-3.5">
         {[0, 1, 2, 3, 4].map((i) => {
           const on = !out && lit > i;
           return (
-            <div key={i} className="flex flex-col gap-2 rounded-lg bg-black/60 p-1.5 sm:gap-3 sm:p-2">
+            <div key={i} className="flex flex-col gap-2 rounded-lg bg-black/60 p-1.5 sm:gap-2.5">
               {[0, 1].map((row) => (
                 <span
                   key={row}
-                  className={`block size-7 rounded-full transition-[background-color,box-shadow] duration-100 sm:size-11 ${
-                    on && row === 1
-                      ? "bg-[#ff2a20] shadow-[0_0_24px_6px_rgb(255_42_32/0.55)]"
-                      : "bg-[#1a1b1f]"
+                  className={`block size-6 rounded-full transition-[background-color,box-shadow] duration-100 sm:size-9 ${
+                    on && row === 1 ? "bg-[#ff2a20] shadow-[0_0_22px_5px_rgb(255_42_32/0.5)]" : "bg-surface-2"
                   }`}
                 />
               ))}
@@ -86,11 +87,7 @@ export function IntroLoader() {
           );
         })}
       </div>
-
-      <p className={`title-xl mt-10 text-[clamp(1.6rem,5vw,3.25rem)] transition-opacity duration-200 ${out ? "opacity-100" : "opacity-0"}`}>
-        Lights out
-      </p>
-      <p className="hud-label absolute bottom-5 md:bottom-10">{out ? "Go" : lit < 5 ? "Formation lap" : "Hold"}</p>
+      <p className={`eyebrow mt-6 transition-opacity duration-200 ${out ? "opacity-100 !text-ink" : "opacity-0"}`}>Lights out</p>
     </div>
   );
 }

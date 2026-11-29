@@ -66,7 +66,7 @@ export function Gallery({ photos, variant = "grid", className = "" }: GalleryPro
                   <a
                     href={p.src}
                     onClick={open(i)}
-                    className="group relative block overflow-hidden rounded-[1.25rem] bg-stone"
+                    className="group relative block overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface-2"
                     style={{ aspectRatio: `${p.width} / ${p.height}` }}
                     aria-label={`Open photo: ${p.caption}`}
                   >

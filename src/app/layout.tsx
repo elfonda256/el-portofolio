@@ -18,13 +18,6 @@ const archivo = localFont({
   display: "swap",
 });
 
-const caveat = localFont({
-  src: "./fonts/Caveat-Medium.woff2",
-  weight: "500",
-  variable: "--font-caveat",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
@@ -52,7 +45,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#060708",
+  themeColor: "#09090b",
   width: "device-width",
   initialScale: 1,
 };
@@ -73,15 +66,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} ${caveat.variable} ${archivo.variable}`}
+      className={`${GeistSans.variable} ${GeistMono.variable} ${archivo.variable}`}
       suppressHydrationWarning
     >
       <head>
         {/* Marks JS as available so reveal animations can start hidden. */}
-        <script dangerouslySetInnerHTML={{
+        {/* The start-lights intro plays once per session (only on the home page, see IntroLoader). */}
+        <script
+          dangerouslySetInnerHTML={{
             __html:
-              "document.documentElement.classList.add('js');try{if(sessionStorage.getItem('intro-seen'))document.documentElement.classList.add('intro-seen')}catch(e){}",
-          }} />
+              "var d=document.documentElement;d.classList.add('js');try{if(sessionStorage.getItem('intro-seen')||matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('intro-seen');else if(location.pathname==='/'){d.classList.add('intro-playing');setTimeout(function(){d.classList.remove('intro-playing')},3000)}}catch(e){d.classList.add('intro-seen')}",
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}

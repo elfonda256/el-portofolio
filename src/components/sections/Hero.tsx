@@ -1,13 +1,13 @@
-import { cv, profile } from "@/data/site";
-import { ArrowRight, Download, MapPin } from "@/components/ui/Icons";
+import { contact, cv, profile } from "@/data/site";
+import { ArrowRight, Download, Mail, MapPin } from "@/components/ui/Icons";
 
 /** Staggered letter-by-letter rise for the oversized name. */
-function RevealWord({ word, baseDelay = 200 }: { word: string; baseDelay?: number }) {
+function RevealWord({ word, baseDelay = 60 }: { word: string; baseDelay?: number }) {
   return (
     <span aria-hidden="true" className="inline-flex">
       {word.split("").map((ch, i) => (
         <span key={i} className="inline-block [clip-path:inset(-0.1em_-0.1em)]">
-          <span className="inline-block animate-rise" style={{ animationDelay: `${baseDelay + i * 70}ms` }}>
+          <span className="inline-block animate-rise" style={{ animationDelay: `${baseDelay + i * 45}ms` }}>
             {ch}
           </span>
         </span>
@@ -21,7 +21,7 @@ function Availability({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <span className="relative flex size-2">
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-live opacity-60" />
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-live opacity-50 motion-reduce:hidden" />
         <span className="relative inline-flex size-2 rounded-full bg-live" />
       </span>
       {profile.availability.label}
@@ -29,76 +29,82 @@ function Availability({ className = "" }: { className?: string }) {
   );
 }
 
+/**
+ * Who, what, why — readable within a few seconds, over the 3D circuit.
+ * The key numbers sit in the hero as proof, not further down the page.
+ */
 export function Hero() {
-  const [first, ...rest] = profile.name.split(" ");
+  const rest = profile.name.split(" ").slice(1).join(" ");
   return (
     <section
       id="home"
       data-scene="0"
       aria-labelledby="hero-title"
-      className="relative flex min-h-[100svh] flex-col justify-end pb-10 pt-28 md:pb-28"
+      className="relative flex min-h-[100svh] flex-col justify-end pb-12 pt-32 md:pb-16"
     >
-      {/* HUD readouts */}
-      <div aria-hidden="true" className="container-x pointer-events-none absolute inset-x-0 top-24 hidden justify-between md:flex">
-        <div className="animate-fade space-y-1.5 [animation-delay:1200ms]">
-          <p className="hud-label">Lap 01 · Night session</p>
-          <p className="hud-label text-white/30">Track wet · Rain light on</p>
-        </div>
-        <div className="animate-fade space-y-1.5 text-right [animation-delay:1300ms]">
-          <p className="hud-label">{profile.location}</p>
-          <p className="hud-label text-white/30">AI · Software · Automation</p>
-        </div>
-      </div>
+      {/* Blend the circuit into the solid page below, and keep text legible over it */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-[5] bg-[linear-gradient(180deg,rgb(9_9_11/0.15)_0%,transparent_30%,rgb(9_9_11/0.55)_62%,var(--color-canvas)_100%)]"
+      />
 
       <div className="container-x relative">
-        <h1 id="hero-title">
+        <p className="flex animate-fade flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-2 [animation-delay:200ms]">
+          <Availability />
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin size={14} className="text-muted" /> {profile.location}
+          </span>
+        </p>
+
+        <h1 id="hero-title" className="mt-6">
           <span className="sr-only">
             {profile.name} — {profile.title}
           </span>
-          <span className="title-xl block select-none text-[clamp(4.25rem,17vw,17rem)] text-ink [text-shadow:0_0_60px_rgb(0_0_0/0.6)]">
+          <span className="title-xl block select-none text-[clamp(3.75rem,15vw,13rem)] text-ink [text-shadow:0_0_60px_rgb(0_0_0/0.6)]">
             <RevealWord word={profile.firstName.toUpperCase()} />
           </span>
-          <span
-            aria-hidden="true"
-            className="title-xl title-thin mt-3 block animate-fade text-[clamp(1.1rem,3vw,2.75rem)] text-white/70 [animation-delay:700ms]"
-          >
-            {rest.join(" ") || first}
+          <span aria-hidden="true" className="title-xl title-thin mt-2 block animate-fade text-[clamp(1.05rem,2.6vw,2.25rem)] text-ink-2 [animation-delay:300ms]">
+            {rest}
           </span>
         </h1>
 
-        <div className="mt-10 grid animate-fade gap-8 [animation-delay:1000ms] md:mt-14 md:grid-cols-[1fr_auto] md:items-end">
-          <div className="max-w-xl">
-            <p className="text-[clamp(1.25rem,2vw,1.6rem)] font-medium leading-snug tracking-[-0.02em]">
-              {profile.title}
-            </p>
-            <p className="mt-3 font-mono text-[0.75rem] uppercase leading-relaxed tracking-[0.08em] text-muted">
-              {profile.focus.join(" · ")}
-            </p>
-            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted md:hidden">
-              <MapPin size={14} /> {profile.location}
-            </p>
+        <div className="mt-10 grid animate-fade gap-8 [animation-delay:380ms] md:mt-12 lg:grid-cols-[minmax(0,40rem)_auto] lg:items-end lg:justify-between">
+          <div>
+            <p className="text-[clamp(1.25rem,1.1rem+0.6vw,1.6rem)] font-semibold leading-snug tracking-[-0.025em]">{profile.title}</p>
+            <p className="text-lead mt-3 !text-ink-2">{profile.headline}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <a href="#portfolio" className="btn btn-dark">
-              View work <ArrowRight size={16} className="btn-icon-plain transition-transform duration-500" />
+            <a href="#portfolio" className="btn btn-primary">
+              View work <ArrowRight size={16} className="btn-icon-plain" />
             </a>
             {cv.href && (
-              <a href={cv.href} download className="btn btn-light">
-                <Download size={17} /> {cv.label}
+              <a href={cv.href} download className="btn btn-secondary">
+                <Download size={16} /> {cv.label}
               </a>
             )}
+            <a href={`mailto:${contact.email}`} className="btn btn-secondary hidden sm:inline-flex">
+              <Mail size={16} /> Email me
+            </a>
           </div>
         </div>
 
-        <div className="mt-10 flex items-center justify-between border-t border-line pt-5 text-sm text-muted">
-          <Availability />
-          <a href="#intro" className="group hidden items-center gap-3 hover:text-ink sm:inline-flex">
-            Scroll to explore
-            <span className="relative h-8 w-[1px] overflow-hidden bg-line">
-              <span className="absolute inset-x-0 top-0 h-1/2 animate-[scrollcue_2s_ease-in-out_infinite] bg-signal" />
-            </span>
-          </a>
-        </div>
+        {/* Proof points */}
+        <dl className="mt-12 grid animate-fade gap-px overflow-hidden rounded-[var(--radius-lg)] border border-line bg-line [animation-delay:480ms] sm:grid-cols-3 md:mt-14">
+          {profile.stats.map((s) => (
+            <div key={s.label} className="bg-canvas/85 px-5 py-5 backdrop-blur-sm md:px-6">
+              <dt className="sr-only">{s.label}</dt>
+              <dd>
+                <p className="text-[1.75rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">
+                  {s.value}
+                  {"unit" in s && <span className="ml-1 text-sm font-medium tracking-normal text-muted">{s.unit}</span>}
+                </p>
+                <p aria-hidden="true" className="mt-2.5 text-sm leading-snug text-muted">
+                  {s.label}
+                </p>
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

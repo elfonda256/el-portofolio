@@ -5,10 +5,15 @@ import { buildCurve, buildLights, buildTrackGeometry, mulberry32 } from "./track
 import { buildCar, buildFlag, buildNightEnv, buildPitLane, buildPitWall, buildTrophyRoom } from "./world";
 
 /**
- * "Night Lap" — a fixed full-screen 3D night circuit behind every page.
+ * "Night Lap" — a fixed full-screen 3D night circuit behind the site.
  * Mounted once in the root layout (see SceneHost) so it keeps running across
- * navigation. Home-page sections pick their place with `data-scene="0..5"`;
- * every other page shows the scene dimmed, in the place the visitor came from.
+ * navigation. Home-page sections pick their place with `data-scene="0..5"`,
+ * so scrolling is a lap: grid → trophy room (work) → pit lane (about) →
+ * on track (experience) → pit wall (skills, services) → finish (contact).
+ *
+ * The hero shows the circuit at full strength; behind reading sections it
+ * settles to an ambient level so it supports the content instead of competing
+ * with it. Other pages show it dimmed, in the trophy room.
  */
 
 /**
@@ -19,10 +24,13 @@ import { buildCar, buildFlag, buildNightEnv, buildPitLane, buildPitWall, buildTr
  */
 const PLACES = ["Grid", "Pit lane", "Trophy room", "Pit wall", "On track", "Finish"] as const;
 const TROPHY_ROOM = 2;
+/** Scene strength behind reading sections (home) and on other pages. */
+const AMBIENT = 0.2;
+const AMBIENT_DIM = 0.16;
 const GANTRY_U = 0.03;
 const JUMP_TIME = 1.1; // seconds
 const SWAP_AT = 0.42; // point in the jump where the place changes, behind the flash
-const FOV_KICK = 20; // extra degrees at the peak of a jump
+const FOV_KICK = 11; // extra degrees at the peak of a jump
 const CAMERA_DAMPING = 3.2; // higher = camera catches up faster
 const TROPHY_AT: [number, number, number] = [0, 0, 420]; // built away from the circuit
 const PITWALL_AT: [number, number, number] = [-40, 0, 10.6];
@@ -276,10 +284,21 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
   const pathRef = useRef<SVGPathElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
   const veilFrontRef = useRef<HTMLDivElement>(null);
+  const vignetteRef = useRef<HTMLDivElement>(null);
+  const hudRef = useRef<HTMLDivElement>(null);
   const [sector, setSector] = useState(0);
-  const [failed, setFailed] = useState(false);
   const dimRef = useRef(dim);
   const routeRef = useRef<() => void>(() => {});
+
+  // the HUD steps aside when the footer comes into view
+  useEffect(() => {
+    const footer = document.querySelector("footer");
+    const hud = hudRef.current;
+    if (!footer || !hud) return;
+    const io = new IntersectionObserver(([e]) => hud.toggleAttribute("data-away", e.isIntersecting));
+    io.observe(footer);
+    return () => io.disconnect();
+  }, [dim]);
 
   // a route change re-reads the page's sections and eases the camera in
   useEffect(() => {
@@ -292,6 +311,16 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
     let stop = () => {};
 
     (async () => {
+      // Building the circuit blocks the main thread for a moment. Let the hero
+      // text paint and finish its entrance first (~1.4 s), then build when idle.
+      await new Promise<void>((resolve) => {
+        const idle = () =>
+          "requestIdleCallback" in window ? window.requestIdleCallback(() => resolve(), { timeout: 1500 }) : resolve();
+        const start = () => setTimeout(idle, 1400);
+        if (document.readyState === "complete") start();
+        else window.addEventListener("load", start, { once: true });
+      });
+      if (disposed) return;
       const THREE = await import("three");
       const canvas = canvasRef.current;
       if (disposed || !canvas) return;
@@ -300,7 +329,6 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
       try {
         renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
       } catch {
-        setFailed(true);
         markReady();
         return;
       }
@@ -308,7 +336,7 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const small = window.matchMedia("(max-width: 767px)").matches;
       const lite = small || (navigator.hardwareConcurrency ?? 8) <= 4;
-      const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.4 : 1.75);
+      let dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.4 : 1.75);
       renderer.setPixelRatio(dpr);
       const fogColor = new THREE.Color("#07080a");
       renderer.setClearColor(fogColor, 1);
@@ -669,9 +697,29 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
       let time = 0;
       let last = performance.now();
       let raf = 0;
-      let shownLabel = -1;
       let hudTick = 0;
       let ready = false;
+      let fadeIn = 0; // 0 → 1 over the first moments after the circuit renders
+      let shownLabel = -1;
+      let frameN = 0;
+      let throttle = false; // behind reading sections the scene runs at ~30 fps
+      let perfFrames = 0;
+      let perfTime = 0;
+      let degraded = false;
+      // Full strength in the hero, easing to an ambient level as it scrolls away.
+      const heroFade = () => {
+        if (dimRef.current) return 0;
+        const h = window.innerHeight;
+        return 1 - Math.min(1, Math.max(0, (window.scrollY - h * 0.2) / (h * 0.6)));
+      };
+      // Subtle pointer parallax (fine pointers only, never with reduced motion).
+      const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+      const finePointer = window.matchMedia("(pointer: fine)").matches && !reduce;
+      const onPointer = (e: PointerEvent) => {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+      };
+      if (finePointer) window.addEventListener("pointermove", onPointer, { passive: true });
       let speed = 0;
       let dimT = 0;
       let drive = 0; // extra distance driven while sitting on the track chapter
@@ -701,8 +749,29 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
 
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
+        if (throttle && frameN++ % 2 === 1) return;
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
+        const hf = heroFade();
+        if (ready) fadeIn = Math.min(1, fadeIn + dt / 0.9);
+        const floor = dimRef.current ? AMBIENT_DIM : AMBIENT;
+        canvas.style.opacity = (fadeIn * (floor + (1 - floor) * hf)).toFixed(3);
+        if (vignetteRef.current) vignetteRef.current.style.opacity = fadeIn.toFixed(3);
+        throttle = hf < 0.01 && jump < 0;
+
+        // Adaptive quality: if the first ~2 s run slow, render fewer pixels.
+        if (!degraded && ready && !throttle) {
+          perfFrames++;
+          perfTime += dt;
+          if (perfFrames === 120) {
+            if (perfTime / perfFrames > 1 / 45 && dpr > 1) {
+              dpr = Math.max(1, dpr * 0.7);
+              renderer.setPixelRatio(dpr);
+              resize();
+            }
+            degraded = true;
+          }
+        }
         if (!reduce) time += dt;
         const dim = dimRef.current;
         if (!dim && sections.length && !sections[0].el.isConnected) collect();
@@ -750,6 +819,13 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
         camera.position.copy(camPos);
         camera.up.set(0, 1, 0);
         camera.lookAt(look);
+        if (finePointer) {
+          const kp = 1 - Math.exp(-dt * 2.5);
+          pointer.sx += (pointer.x - pointer.sx) * kp;
+          pointer.sy += (pointer.y - pointer.sy) * kp;
+          camera.rotateY(-pointer.sx * 0.03);
+          camera.rotateX(-pointer.sy * 0.018);
+        }
         fovBoost *= Math.exp(-dt * 2.4);
         const fov = baseFov + kick * FOV_KICK + fovBoost;
         if (Math.abs(camera.fov - fov) > 0.01) {
@@ -821,7 +897,7 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
           }
         }
         if (veilRef.current) {
-          const v = jump >= 0 ? Math.pow(kick, 2.4) * 0.85 : 0;
+          const v = jump >= 0 ? Math.pow(kick, 2.4) * 0.45 : 0;
           veilRef.current.style.opacity = v.toFixed(3);
           veilRef.current.style.transform = `scale(${(1 + kick * 0.25).toFixed(3)})`;
         }
@@ -853,6 +929,7 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
       stop = () => {
         cancelAnimationFrame(raf);
         window.removeEventListener("resize", resize);
+        window.removeEventListener("pointermove", onPointer);
         document.removeEventListener("visibilitychange", onVisibility);
         ro.disconnect();
         disposables.forEach((d) => d.dispose());
@@ -871,42 +948,33 @@ export function TrackScene({ dim = false, routeKey = "" }: { dim?: boolean; rout
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 -z-10 h-lvh w-full transition-opacity duration-1000 ease-[var(--ease-out-expo)] ${dim ? "opacity-45" : "opacity-100"}`}
+        style={{ opacity: 0 }}
+        className="pointer-events-none fixed inset-0 -z-10 h-lvh w-full"
       />
       <div
+        ref={vignetteRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(130%_90%_at_50%_40%,transparent_45%,rgb(6_7_8/0.8)_100%)]"
+        style={{ opacity: 0 }}
+        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(130%_90%_at_50%_40%,transparent_45%,rgb(9_9_11/0.85)_100%)]"
       />
-      {/* chapter jump: speed lines + red flash behind the content */}
+      {/* chapter change: a brief burst of speed lines, always behind the content */}
       <div ref={veilRef} aria-hidden="true" className="jump-veil pointer-events-none fixed inset-0 -z-[9] opacity-0" />
-      <div ref={veilFrontRef} aria-hidden="true" className="jump-veil pointer-events-none fixed inset-0 z-30 opacity-0" />
-      {!failed && !dim && (
-        <div aria-hidden="true" className="pointer-events-none fixed bottom-4 left-4 z-40 hidden origin-bottom-left scale-[0.82] items-end gap-4 opacity-90 md:flex">
-          <div className="glass flex items-end gap-4 rounded-2xl px-4 py-3">
-            <div>
-              <p className="hud-label">Speed</p>
-              <p className="title-xl mt-1 text-[1.9rem] leading-none tabular-nums">
-                <span ref={speedRef}>000</span>
-                <span className="ml-1 font-mono text-[0.6rem] not-italic tracking-[0.1em] text-muted">KM/H</span>
-              </p>
-            </div>
-            <div className="border-l border-line pl-4">
-              <p className="hud-label">Gear</p>
-              <p className="title-xl mt-1 text-[1.9rem] leading-none signal-text">
-                <span ref={gearRef}>N</span>
-              </p>
-            </div>
-            <div className="border-l border-line pl-4">
-              <p className="hud-label">{PLACES[sector]}</p>
-              <svg viewBox="0 0 100 64" className="mt-1 h-10 w-[4.2rem]">
-                <path ref={pathRef} fill="none" stroke="rgb(255 255 255 / 0.28)" strokeWidth="1.4" />
-                <circle ref={dotRef} r="2.6" fill="#ff3b30" />
-              </svg>
-            </div>
-          </div>
-          <div className="mb-1 h-[3px] w-28 overflow-hidden rounded-full bg-white/10">
-            <div ref={lapRef} className="h-full origin-left bg-signal" style={{ transform: "scaleX(0)" }} />
-          </div>
+      {!dim && (
+        <div
+          ref={hudRef}
+          aria-hidden="true"
+          className="hud pointer-events-none fixed bottom-5 left-5 z-40 hidden items-center gap-3 rounded-full border border-line bg-canvas/70 py-2 pl-3 pr-4 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted backdrop-blur-md min-[1500px]:flex"
+        >
+          <span className="relative flex size-1.5">
+            <span className="absolute inline-flex size-full rounded-full bg-signal opacity-60 motion-safe:animate-ping" />
+            <span className="relative inline-flex size-1.5 rounded-full bg-signal" />
+          </span>
+          <span className="text-ink-2">{PLACES[sector]}</span>
+          <span className="h-3 w-px bg-line-strong" />
+          <span className="tabular-nums text-ink-2">
+            <span ref={speedRef}>000</span> km/h
+          </span>
+          <span ref={gearRef} className="sr-only" />
         </div>
       )}
     </>
