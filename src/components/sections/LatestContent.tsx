@@ -1,4 +1,3 @@
-import { sectionIndex } from "@/data/site";
 import Image from "next/image";
 import { featuredVideo, youtubeChannel } from "@/data/content";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -11,8 +10,8 @@ export function LatestContent() {
   const watchUrl = isPlaceholder ? youtubeChannel || null : `https://www.youtube.com/watch?v=${v.youtubeId}`;
 
   return (
-    <section id="content" aria-labelledby="content-title" className="container-x py-20 md:py-28">
-      <SectionHeading index={sectionIndex("content")} label="Blog & video" id="content-title" title="Latest Content" />
+    <section id="content" aria-labelledby="content-title" className="container-x section">
+      <SectionHeading label="Blog & video" id="content-title" title="Latest content" />
 
       <div className="grid items-end gap-8 lg:grid-cols-[1.6fr_1fr] lg:gap-14">
         <Reveal>
@@ -55,11 +54,11 @@ export function LatestContent() {
           <h3 className="text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em]">{v.title}</h3>
           <p className="mt-5 text-[1.0625rem] leading-relaxed text-muted">{v.description}</p>
           {watchUrl ? (
-            <a href={watchUrl} target="_blank" rel="noopener noreferrer" className="btn btn-dark mt-8">
+            <a href={watchUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-8">
               Watch on YouTube <ArrowUpRight size={16} className="btn-icon" />
             </a>
           ) : (
-            <span className="btn btn-light mt-8 cursor-not-allowed text-muted" aria-disabled="true">
+            <span className="btn btn-secondary mt-8 cursor-not-allowed text-muted" aria-disabled="true">
               Watch on YouTube — soon
             </span>
           )}

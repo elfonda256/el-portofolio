@@ -1,32 +1,33 @@
 import { Reveal } from "./Reveal";
 
 interface SectionHeadingProps {
-  index: string;
+  /** Small label above the title, e.g. "Selected work". */
   label: string;
   title: React.ReactNode;
+  /** Optional supporting sentence shown beside (desktop) or below (mobile) the title. */
   aside?: React.ReactNode;
   id?: string;
 }
 
-/** Chapter header: "(03) — Recent work" over an oversized condensed title. */
-export function SectionHeading({ index, label, title, aside, id }: SectionHeadingProps) {
+/** Section header: a quiet mono label over a sans-serif title. */
+export function SectionHeading({ label, title, aside, id }: SectionHeadingProps) {
   return (
-    <div className="mb-16 flex flex-col gap-8 md:mb-24 md:flex-row md:items-end md:justify-between">
+    <div className="mb-12 grid gap-6 md:mb-16 md:grid-cols-[1fr_minmax(0,24rem)] md:items-end md:gap-12">
       <div>
         <Reveal>
-          <p className="eyebrow mb-6 flex items-center gap-3">
-            <span className="signal-text">({index})</span>
-            <span className="h-px w-8 bg-line" />
-            <span>{label}</span>
-          </p>
+          <p className="eyebrow mb-4">{label}</p>
         </Reveal>
-        <Reveal delay={80}>
-          <h2 id={id} className="title-xl text-[clamp(2.4rem,6vw,5.75rem)]">
+        <Reveal delay={60}>
+          <h2 id={id} className="h-section max-w-3xl">
             {title}
           </h2>
         </Reveal>
       </div>
-      {aside && <Reveal delay={160} className="md:max-w-sm md:pb-3">{aside}</Reveal>}
+      {aside && (
+        <Reveal delay={120} className="text-body md:pb-1.5">
+          {aside}
+        </Reveal>
+      )}
     </div>
   );
 }

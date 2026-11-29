@@ -73,9 +73,17 @@ src/
 
 ## Design system
 
-Colours (from `globals.css`): background `#FAFAF9`, surface `#FFFFFF`, text `#171717`,
-muted `#737373`, border `#E5E5E5`. Type: Geist Sans (UI and headlines), Geist Mono (labels),
-Caveat (handwritten accents). Motion respects `prefers-reduced-motion`.
+Tokens live in the `@theme` block of `globals.css`: canvas `#09090B`, surface `#111113`,
+text `#EDEDEF` / `#B4B4BB` / `#8B8B94` (all WCAG AA), one accent `#FF5A4A` used sparingly.
+Type: Geist Sans (UI and headings), Geist Mono (labels), Archivo Italic (hero name only).
+Shared classes: `.section`, `.h-section`, `.h-card`, `.text-lead`, `.text-body`, `.card`,
+`.media`, `.btn-primary` / `.btn-secondary`, `.chip`.
+
+The 3D "Night Lap" circuit (`components/scene/TrackScene.tsx`) runs behind the whole site:
+full strength in the hero, ambient behind reading sections. Each home section picks its
+place with `data-scene` (0 grid · 1 pit lane · 2 trophy room · 3 pit wall · 4 on track · 5 finish).
+It loads after the hero has painted, drops resolution on slow devices, renders at ~30 fps
+behind content, and freezes with `prefers-reduced-motion`.
 
 Project cards use built-in monochrome illustrations of each *kind* of system until real images are
 added — they are not screenshots of the actual products.

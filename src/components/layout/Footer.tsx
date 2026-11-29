@@ -10,7 +10,7 @@ export function Footer() {
       <div className="container-x py-14 md:py-20">
         <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <Link href="/#home" className="text-2xl font-semibold tracking-[-0.04em]">
+            <Link href="/" className="text-2xl font-semibold tracking-[-0.04em]">
               {profile.brand}
             </Link>
             <p className="mt-4 max-w-xs text-[0.9375rem] leading-relaxed text-muted">

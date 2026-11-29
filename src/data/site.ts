@@ -75,7 +75,7 @@ export const photos = {
     alt: "Elfano in a hard hat and safety vest, sitting on the tailgate of a field vehicle loaded with equipment",
     width: 963,
     height: 1280,
-    note: "on site ✦",
+    caption: "On site, in the field",
   },
   /** Photo band after the introduction (from the photo library). */
   band: [
@@ -110,21 +110,11 @@ export const cv = {
 
 /**
  * Home page sections. Set `showLatestContent: true` once the first video or
- * write-up is ready — the Blog section, its nav link and the section numbers
- * all follow this switch.
+ * write-up is ready — the Blog section and its nav link follow this switch.
  */
 export const features = {
   showLatestContent: false,
 } as const;
-
-const homeSectionOrder = ["intro", "content", "portfolio", "about", "experience", "products", "contact"] as const;
-type HomeSection = (typeof homeSectionOrder)[number];
-
-/** "(02)"-style number for a home section, skipping hidden sections. */
-export function sectionIndex(id: HomeSection): string {
-  const visible = homeSectionOrder.filter((s) => s !== "content" || features.showLatestContent);
-  return String(visible.indexOf(id as never) + 1).padStart(2, "0");
-}
 
 export const socials: SocialLink[] = [
   {
@@ -151,11 +141,12 @@ export const socials: SocialLink[] = [
 ];
 
 export const navigation = [
-  { label: "Home", href: "/#home" },
-  { label: "Blog", href: "/#content" },
-  { label: "Portfolio", href: "/#portfolio" },
+  { label: "Work", href: "/#portfolio" },
   { label: "About", href: "/#about" },
-  { label: "Products", href: "/#products" },
+  { label: "Experience", href: "/#experience" },
+  { label: "Skills", href: "/#skills" },
+  { label: "Services", href: "/#services" },
+  { label: "Blog", href: "/#content" },
 ].filter((item) => item.href !== "/#content" || features.showLatestContent);
 
 export const site = {

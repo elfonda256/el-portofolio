@@ -55,77 +55,70 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
   ].filter(Boolean) as { label: string; value: string }[];
 
   return (
-    <>
-        <article className="pb-24 pt-24 md:pb-32 md:pt-28">
+    <article className="pb-24 pt-28 md:pb-32 md:pt-32">
       <div className="container-x">
-        <Reveal>
+        {/* Above the fold: no scroll reveal, so it paints without waiting for JS */}
+        <div>
           <Link href="/projects" transitionTypes={["leave-project"]} className="group inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
-            <ArrowLeft size={15} className="transition-transform duration-500 group-hover:-translate-x-1" />
+            <ArrowLeft size={15} className="transition-transform duration-300 group-hover:-translate-x-0.5" />
             All projects
           </Link>
-        </Reveal>
+        </div>
 
-        {/* The project "screen" — the same image the visitor clicked morphs into this. */}
-        <SharedMedia
-          slug={project.slug}
-          active
-          className="hud-frame relative mt-6 h-[min(64svh,44rem)] min-h-[24rem] overflow-hidden rounded-[2rem] border border-signal/25 bg-stone shadow-[0_40px_120px_-40px_rgb(255_59_48/0.35)]"
-        >
+        {/* Title first, then the screenshot — the image is never covered by text */}
+        <header className="mt-8 grid animate-fade gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div>
+            <p className="eyebrow">
+              {project.category} <span className="text-line-strong">/</span> {project.year}
+            </p>
+            <h1 className="mt-4 max-w-4xl text-[clamp(2.25rem,1.5rem+3vw,4rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
+              {project.title}
+            </h1>
+            <p className="text-lead mt-5 max-w-3xl !text-ink-2">{project.summary}</p>
+          </div>
+          {project.links && project.links.length > 0 && (
+            <div className="flex flex-wrap gap-3 lg:justify-end">
+              {project.links.map((l, i) => (
+                <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className={`btn ${i === 0 ? "btn-primary" : "btn-secondary"}`}>
+                  {l.label} <ArrowUpRight size={15} className="btn-icon" />
+                </a>
+              ))}
+            </div>
+          )}
+        </header>
+
+        {/* The same image the visitor clicked morphs into this frame. */}
+        <SharedMedia slug={project.slug} active className="media mt-10 aspect-[16/10] max-h-[44rem] w-full shadow-[var(--shadow-lift)] md:mt-12 lg:aspect-[16/9]">
           {project.hero ? (
             <Image
               src={project.hero.src}
               alt={project.hero.alt}
               fill
               priority
-              sizes="100vw"
+              sizes="(min-width:1216px) 1152px, 100vw"
               style={project.hero.position ? { objectPosition: project.hero.position } : undefined}
               className="object-cover"
             />
           ) : (
-            <ProjectMedia project={project} sizes="100vw" priority />
+            <ProjectMedia project={project} sizes="(min-width:1216px) 1152px, 100vw" priority />
           )}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(4_6_10/0.15)_0%,transparent_35%,rgb(4_6_10/0.9)_100%)]"
-          />
-          <header className="absolute inset-x-0 bottom-0 p-6 md:p-10">
-            <p className="hud-label !text-white/70">
-              {project.category} · {project.year}
-            </p>
-            <h1 className="title-xl mt-4 max-w-5xl text-[clamp(2.2rem,5.4vw,5rem)] [text-shadow:0_4px_40px_rgb(0_0_0/0.5)]">
-              {project.title}
-            </h1>
-          </header>
         </SharedMedia>
 
-        <Reveal className="mt-10 grid gap-6 lg:grid-cols-[1.5fr_1fr] lg:items-start lg:gap-16">
-          <p className="text-[clamp(1.125rem,1.6vw,1.375rem)] leading-relaxed text-ink/85">{project.summary}</p>
-          {project.links && project.links.length > 0 && (
-            <div className="flex flex-wrap gap-3 lg:justify-end">
-              {project.links.map((l) => (
-                <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="btn btn-dark">
-                  {l.label} <ArrowUpRight size={15} className="btn-icon" />
-                </a>
-              ))}
-            </div>
-          )}
-        </Reveal>
-
-        <div className="mt-16 grid gap-14 lg:grid-cols-[1fr_2fr] lg:gap-20">
-          <aside>
+        <div className="mt-14 grid gap-12 md:mt-20 lg:grid-cols-[17rem_1fr] lg:gap-20">
+          <aside className="lg:sticky lg:top-28 lg:self-start">
             <Reveal>
               <dl className="divide-y divide-line border-y border-line">
                 {facts.map((f) => (
-                  <div key={f.label} className="flex justify-between gap-6 py-4 text-[0.9375rem]">
-                    <dt className="text-muted">{f.label}</dt>
-                    <dd className="text-right">{f.value}</dd>
+                  <div key={f.label} className="py-3.5 text-[0.9375rem]">
+                    <dt className="text-xs uppercase tracking-[0.06em] text-muted">{f.label}</dt>
+                    <dd className="mt-1 text-ink">{f.value}</dd>
                   </div>
                 ))}
               </dl>
             </Reveal>
             {project.stack.length > 0 && (
-              <Reveal delay={80} className="mt-8">
-                <h2 className="eyebrow mb-4">Stack & tools</h2>
+              <Reveal delay={60} className="mt-8">
+                <h2 className="eyebrow mb-3">Stack &amp; tools</h2>
                 <ul className="flex flex-wrap gap-1.5">
                   {project.stack.map((s) => (
                     <li key={s} className="chip">
@@ -137,27 +130,27 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             )}
           </aside>
 
-          <div>
+          <div className="max-w-[44rem]">
             <Reveal>
-              <h2 className="eyebrow mb-6">Overview</h2>
+              <h2 className="eyebrow mb-5">Overview</h2>
+              <div className="space-y-5">
+                {project.overview.map((p, i) => (
+                  <p key={i} className={i === 0 ? "text-lead" : "text-body !text-[1.0625rem]"}>
+                    {p}
+                  </p>
+                ))}
+              </div>
             </Reveal>
-            <div className="space-y-5 text-lg leading-relaxed text-ink/85 md:text-xl md:leading-relaxed">
-              {project.overview.map((p, i) => (
-                <Reveal key={i} delay={i * 60}>
-                  <p>{p}</p>
-                </Reveal>
-              ))}
-            </div>
 
             {project.highlights.length > 0 && (
               <>
                 <Reveal>
-                  <h2 className="eyebrow mb-6 mt-14">What I did</h2>
+                  <h2 className="eyebrow mb-4 mt-14">What I did</h2>
                 </Reveal>
                 <ol className="divide-y divide-line border-y border-line">
                   {project.highlights.map((h, i) => (
-                    <Reveal as="li" key={h} delay={i * 50} className="grid grid-cols-[2.5rem_1fr] gap-2 py-5 text-[1.0625rem] leading-relaxed">
-                      <span className="pt-1 font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
+                    <Reveal as="li" key={h} delay={i * 40} className="grid grid-cols-[2.25rem_1fr] gap-2 py-4 text-[1rem] leading-relaxed text-ink-2">
+                      <span className="pt-0.5 font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
                       <span>{h}</span>
                     </Reveal>
                   ))}
@@ -168,12 +161,12 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         </div>
 
         {project.gallery && project.gallery.length > 0 && (
-          <section aria-labelledby="photos-title" className="mt-24">
+          <section aria-labelledby="photos-title" className="mt-20 md:mt-28">
             <Reveal className="mb-8 flex items-end justify-between gap-6 border-b border-line pb-4">
-              <h2 id="photos-title" className="eyebrow">
-                Photos
+              <h2 id="photos-title" className="text-xl font-semibold tracking-[-0.02em]">
+                Screens &amp; photos
               </h2>
-              <span className="font-mono text-xs text-muted">{project.gallery.length} photos · click to enlarge</span>
+              <span className="text-sm text-muted">{project.gallery.length} images · select to enlarge</span>
             </Reveal>
             <Reveal>
               <Gallery photos={project.gallery} />
@@ -183,30 +176,29 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
 
         {/* Next project */}
         {next && next.slug !== project.slug && (
-          <Reveal className="mt-24">
+          <Reveal className="mt-20 md:mt-28">
             <Link
               href={`/projects/${next.slug}`}
               transitionTypes={["enter-project"]}
-              className="group flex flex-col gap-6 glass rounded-[2rem] p-6 transition-shadow duration-700 hover:shadow-[var(--shadow-lift)] sm:flex-row sm:items-center md:p-8"
+              className="card card-hover group flex flex-col gap-6 p-5 sm:flex-row sm:items-center md:p-6"
             >
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl sm:w-56">
-                <div className="absolute inset-0 transition-transform duration-[1.2s] ease-[var(--ease-out-expo)] group-hover:scale-[1.06]">
-                  <ProjectMedia project={next} sizes="224px" />
+              <div className="media aspect-[16/10] w-full sm:w-52">
+                <div className="absolute inset-0 transition-transform duration-700 ease-[var(--ease-out)] group-hover:scale-[1.03]">
+                  <ProjectMedia project={next} sizes="208px" />
                 </div>
               </div>
               <div className="flex-1">
                 <p className="eyebrow">Next project</p>
-                <p className="mt-3 text-[clamp(1.75rem,3.5vw,3rem)] font-semibold leading-none tracking-[-0.04em]">{next.title}</p>
-                <p className="mt-2 text-muted">{next.category}</p>
+                <p className="mt-2 text-[clamp(1.5rem,1.2rem+1.2vw,2.25rem)] font-semibold leading-tight tracking-[-0.03em]">{next.title}</p>
+                <p className="mt-1 text-ink-2">{next.category}</p>
               </div>
-              <span className="grid size-14 shrink-0 place-items-center rounded-full bg-ink text-canvas transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:translate-x-1">
-                <ArrowRight size={20} />
+              <span className="grid size-12 shrink-0 place-items-center rounded-full border border-line-strong text-ink transition-all duration-300 group-hover:translate-x-1 group-hover:bg-ink group-hover:text-canvas">
+                <ArrowRight size={18} />
               </span>
             </Link>
           </Reveal>
         )}
       </div>
     </article>
-        </>
   );
 }

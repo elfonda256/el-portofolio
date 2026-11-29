@@ -10,7 +10,7 @@ export function Navbar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState<string>("#home");
+  const [active, setActive] = useState<string>("");
 
   // Elevate the bar once the page scrolls.
   useEffect(() => {
@@ -29,6 +29,7 @@ export function Navbar() {
       (entries) => {
         const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
         if (visible) setActive(`#${visible.target.id}`);
+        else if (window.scrollY < window.innerHeight * 0.5) setActive("");
       },
       { rootMargin: "-40% 0px -55% 0px", threshold: [0, 0.25, 0.5] },
     );
@@ -62,25 +63,25 @@ export function Navbar() {
     >
       <nav
         aria-label="Main"
-        className={`pointer-events-auto mx-auto flex max-w-[64rem] items-center justify-between rounded-full border py-2 pl-5 pr-2 transition-all duration-700 ease-[var(--ease-out-expo)] ${
+        className={`pointer-events-auto mx-auto flex max-w-[64rem] items-center justify-between rounded-full border py-1.5 pl-5 pr-1.5 transition-[background-color,border-color,box-shadow] duration-500 ease-[var(--ease-out)] ${
           scrolled || open
-            ? "border-line bg-surface/85 shadow-[var(--shadow-soft)] backdrop-blur-xl"
-            : "border-transparent bg-surface/60 backdrop-blur-md"
+            ? "border-line bg-canvas/80 shadow-[var(--shadow-soft)] backdrop-blur-xl"
+            : "border-transparent bg-canvas/40 backdrop-blur-md"
         }`}
       >
-        <Link href="/#home" transitionTypes={back} className="text-[1.0625rem] font-semibold tracking-[-0.03em]" aria-label={`${profile.name} — home`}>
+        <Link href="/" transitionTypes={back} className="text-[1.0625rem] font-semibold tracking-[-0.03em]" aria-label={`${profile.name} — home`}>
           {profile.brand}
         </Link>
 
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul className="hidden items-center gap-0.5 md:flex">
           {navigation.map((item) => (
             <li key={item.href}>
               <Link
                 transitionTypes={back}
                 href={item.href}
                 aria-current={isActive(item.href) ? "true" : undefined}
-                className={`relative rounded-full px-4 py-2 text-[0.9rem] transition-colors duration-300 ${
-                  isActive(item.href) ? "bg-ink/[0.06] text-ink" : "text-muted hover:text-ink"
+                className={`relative rounded-full px-3.5 py-2 text-sm transition-colors duration-300 ${
+                  isActive(item.href) ? "bg-surface-2 text-ink" : "text-ink-2 hover:text-ink"
                 }`}
               >
                 {item.label}
@@ -90,9 +91,9 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <Link href="/#contact" transitionTypes={back} className="btn btn-dark hidden !h-10 !px-4 text-sm sm:inline-flex">
-            Let&apos;s collaborate
-            <ArrowUpRight size={15} className="btn-icon" />
+          <Link href="/#contact" transitionTypes={back} className="btn btn-primary btn-sm hidden sm:inline-flex">
+            Contact
+            <ArrowUpRight size={14} className="btn-icon" />
           </Link>
           <button
             type="button"
@@ -100,7 +101,7 @@ export function Navbar() {
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
-            className="grid size-10 place-items-center rounded-full bg-ink text-canvas md:hidden"
+            className="grid size-10 place-items-center rounded-full border border-line-strong bg-surface text-ink md:hidden"
           >
             {open ? <Close size={18} /> : <Menu size={18} />}
           </button>
@@ -110,7 +111,7 @@ export function Navbar() {
       {/* Mobile menu */}
       <div
         id="mobile-menu"
-        className={`pointer-events-auto mx-auto mt-2 max-w-[64rem] overflow-hidden rounded-[1.75rem] border border-line bg-surface shadow-[var(--shadow-lift)] transition-all duration-500 ease-[var(--ease-out-expo)] md:hidden ${
+        className={`pointer-events-auto mx-auto mt-2 max-w-[64rem] overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface shadow-[var(--shadow-lift)] transition-[opacity,transform,visibility] duration-300 ease-[var(--ease-out)] md:hidden ${
           open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-3 opacity-0"
         }`}
       >
@@ -122,7 +123,8 @@ export function Navbar() {
                 href={item.href}
                 onClick={() => setOpen(false)}
                 tabIndex={open ? 0 : -1}
-                className="flex items-baseline justify-between rounded-2xl px-4 py-3.5 text-2xl font-medium tracking-[-0.03em] hover:bg-canvas"
+                aria-current={isActive(item.href) ? "true" : undefined}
+                className="flex items-baseline justify-between rounded-xl px-4 py-3 text-xl font-medium tracking-[-0.02em] hover:bg-surface-2"
               >
                 {item.label}
                 <span className="font-mono text-xs text-muted">0{i + 1}</span>
@@ -136,9 +138,9 @@ export function Navbar() {
             href="/#contact"
             onClick={() => setOpen(false)}
             tabIndex={open ? 0 : -1}
-            className="btn btn-dark w-full justify-center"
+            className="btn btn-primary w-full"
           >
-            Let&apos;s collaborate <ArrowUpRight size={16} />
+            Contact <ArrowUpRight size={16} />
           </Link>
         </div>
       </div>
